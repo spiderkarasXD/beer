@@ -41,13 +41,21 @@ function socketResponse(encode, limit) {
 
 export default {
   async fetch(request) {
-    const path = new URL(request.url).pathname;
+    const url = new URL(request.url);
+    const path = url.pathname;
     if (request.method === 'OPTIONS') return new Response(null, {status:204, headers:{
       ...headers,
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
       'Access-Control-Max-Age': '7200',
     }});
+    if (url.hostname === 'api.beerlanguage.ru' && !request.headers.has('Upgrade')) {
+      const index = ['/', '/v1', '/v1/'].includes(path);
+      if (index || ['/v1/encode', '/v1/decode'].includes(path)) {
+        const location = 'https://beer-iota.vercel.app' + (index ? '/v1' : path) + url.search;
+        return new Response(null, {status:307, headers:{...headers, Location:location}});
+      }
+    }
     if (request.method === 'GET' && ['/', '/v1', '/v1/'].includes(path)) {
       const docs = 'https://beerlanguage.ru/#/api';
       if (request.headers.get('Accept')?.includes('text/html')) {

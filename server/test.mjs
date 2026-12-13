@@ -9,7 +9,7 @@ for (const n of [0,.45,.99]) {
 }
 assert.equal(fromBeer('bb77beer00e_pivo_1e_pivo_1r_root_66').text,'beer');
 assert.equal(fromBeer('папук').text,'папук');
-const post = (op,text) => worker.fetch(new Request('https://api.beerlanguage.ru/v1/'+op,{
+const post = (op,text) => worker.fetch(new Request('https://beer-iota.vercel.app/v1/'+op,{
   method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text})
 }));
 const cipher = (await (await post('encode',sample)).json()).text;
@@ -18,7 +18,7 @@ assert.equal((await post('encode',123)).status,400);
 assert.equal((await post('encode','x'.repeat(10001))).status,413);
 assert.equal((await post('decode','x'.repeat(300001))).status,413);
 assert.equal((await post('test','')).status,404);
-const url = 'https://api.beerlanguage.ru/';
+const url = 'https://beer-iota.vercel.app/';
 const docs = await worker.fetch(new Request(url, {headers:{Accept:'text/html'}}));
 assert.equal(docs.headers.get('Location'),'https://beerlanguage.ru/#/api');
 assert.equal((await (await worker.fetch(new Request(url))).json()).docs,docs.headers.get('Location'));
@@ -56,3 +56,12 @@ assert.equal(ws.status,200);
 assert.deepEqual(await socketPost('decode',JSON.stringify(ws.body)),{status:200,body:{text:sample.toLowerCase()}});
 assert.equal((await socketPost('decode','{')).status,400);
 assert.equal((await socketPost('encode',JSON.stringify({text:'a'.repeat(10001)}))).status,413);
+
+for (const path of ['/', '/v1/', '/v1', '/v1/encode', '/v1/decode']) {
+  const legacy = 'https://api.beerlanguage.ru'+path+'?lang=ru';
+  const reply = await worker.fetch(new Request(legacy,{method:path.length>4?'POST':'GET'}));
+  assert.equal(reply.status,307);
+  assert.equal(reply.headers.get('Location'),url+(path.length>4?path.slice(1):'v1')+'?lang=ru');
+  assert.equal(reply.headers.get('Access-Control-Allow-Origin'),'*');
+  assert.equal((await worker.fetch(new Request(legacy,{method:'OPTIONS'}))).status,204);
+}
