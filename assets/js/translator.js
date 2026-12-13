@@ -18,7 +18,7 @@
         <div>
           <section class="hero">
             <h1>${lng('Переводчик на <b>пивной</b> язык', 'Translator into the <b>beer</b> language')}</h1>
-            <p>${lng('Введи текст на русском или английском. Перевод появится рядом. Пивной текст можно расшифровать обратно.', 'Enter text in Russian or English to encode it, or switch direction to decode it.')} <a href="https://api.beerlanguage.ru/" target="_blank" rel="noopener">API</a></p>
+            <p>${lng('Введи текст на русском или английском. Перевод появится рядом. Пивной текст можно расшифровать обратно.', 'Enter text in Russian or English to encode it, or switch direction to decode it.')} <a href="#/api" style="color:inherit">${lng('Документация API','API docs')}</a></p>
           </section>
 
           <div class="tr-controls">
@@ -49,6 +49,7 @@
               <div class="output" id="trOutput" aria-live="polite"></div>
               <footer>
                 <span class="count" id="trOutCount"></span>
+                <button class="icon-btn sl" id="trRoll" title="${lng('Другой шифр','Shuffle cipher')}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></svg></button>
                 <button class="icon-btn sl" id="trShare" title="${lng('Поделиться', 'Share')}" hidden><span class="ms">share</span></button>
                 <button class="btn sl" id="trCopy"><span class="ms">content_copy</span>${lng('Копировать', 'Copy')}</button>
               </footer>
@@ -81,7 +82,9 @@
         translate();
       }
 
+      $('#trRoll', el).onclick = translate;
       function translate() {
+        $('#trRoll', el).hidden = !toBeerMode || !/[a-zа-яё]/i.test(input.value);
         const val = input.value;
         store.set('tr:input', val);
         $('#trCount', el).textContent = val.length + ' ' + plural(val.length, lng(['символ', 'символа', 'символов'], ['character', 'characters']));

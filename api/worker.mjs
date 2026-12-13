@@ -15,7 +15,12 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method === 'OPTIONS') return new Response(null, {status:204, headers});
     if (request.method === 'GET' && ['/', '/v1', '/v1/'].includes(path)) {
+      const docs = 'https://beerlanguage.ru/#/api';
+      if (request.headers.get('Accept')?.includes('text/html')) {
+        return new Response(null, {status:302, headers:{...headers, Location:docs, Vary:'Accept'}});
+      }
       return json({
+        docs,
         name: 'Beer Language API v1',
         base: 'https://api.beerlanguage.ru',
         endpoints: {'POST /v1/encode': maxText, 'POST /v1/decode': maxCipher},

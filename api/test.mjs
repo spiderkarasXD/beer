@@ -18,3 +18,7 @@ assert.equal((await post('encode',123)).status,400);
 assert.equal((await post('encode','x'.repeat(10001))).status,413);
 assert.equal((await post('decode','x'.repeat(300001))).status,413);
 assert.equal((await post('test','')).status,404);
+const url = 'https://api.beerlanguage.ru/';
+const docs = await worker.fetch(new Request(url, {headers:{Accept:'text/html'}}));
+assert.equal(docs.headers.get('Location'),'https://beerlanguage.ru/#/api');
+assert.equal((await (await worker.fetch(new Request(url))).json()).docs,docs.headers.get('Location'));
