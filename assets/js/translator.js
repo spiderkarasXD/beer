@@ -5,29 +5,7 @@
 (() => {
   const { $, h, store, snack } = Beer;
 
-  const beerMap = {'А':'влдаолдцт3894','Б':'78ем9т4325243895тм72','В':'атдлжиыфвеи0653','Г':'тмщышевз34','Д':'34три537уиадлвы','Е':'ь02м392м7','Ё':'ь02м392м8','Ж':'тт32м4о35т2','З':'3и45рт647ь8','И':'49и357т7т50иц7','Й':'49и357т7т50иц8','К':'тй89и5446','Л':'7ьт47тть75','М':'7ь65бь47456ь7','Н':'8674ь5б867куекв','О':'ь7т3567о5643654','П':'т76376534ывтн','Р':'вьтапгь67767ь5ке','С':'пиавые54','Т':'т65436отекнр','У':'6т54у65т6цу3','Ф':'74567о5тнит7546','Х':'547т456756т85','Ц':'7ль564л7от546р546','Ч':'87645ьт5куьлнаенген','Ш':'аеткуну45654н','Щ':'аеткуну45654н1','Ъ':'22987т6и0222лвдпфы1','Ы':'22987т6и0222лвдпфы3','Ь':'22987т6и0222лвдпфы2','Э':'638ь54и96346и0345','Ю':'е0ц4539и587т3450879345','Я':'еьекутнтек6ня','A':'z99x11v','B':'bb77beer00','C':'c_shakal_99','D':'d88_vottak_2','E':'e_pivo_1','F':'f_44_ff','G':'g_top_g_7','H':'h_hh_888','I':'i_eye_111','J':'j_jack_55','K':'k_kick_0','L':'l_lose_77','M':'m_m_444555','N':'n_nitro_9','O':'o_zero_00','P':'p_pub_4','Q':'q_quest_1','R':'r_root_66','S':'s_snk_33','T':'t_tank_4','U':'u_unit_22','V':'v_v_666','W':'w_wow_7','X':'x_xxx_0','Y':'y_yes_9','Z':'z_zzz_1'};
-  const revCodes = Object.entries(beerMap).map(([l, c]) => ({ l, c })).sort((a, b) => b.c.length - a.c.length);
-
-  function toBeer(text) {
-    let res = '';
-    for (const ch of text.toUpperCase()) res += beerMap[ch] || ch;
-    return res;
-  }
-
-  // Возвращает расшифровку и долю символов, которые удалось распознать как коды
-  function fromBeer(text) {
-    let res = '', i = 0, matched = 0;
-    while (i < text.length) {
-      let found = null;
-      for (const item of revCodes) {
-        if (text.startsWith(item.c, i)) { found = item; break; }
-      }
-      if (found) { res += found.l; i += found.c.length; matched += found.c.length; }
-      else { res += text[i]; i++; }
-    }
-    return { text: res.toLowerCase(), ratio: text.length ? matched / text.replace(/\s/g, '').length : 0 };
-  }
-
+  const { toBeer, fromBeer } = BeerCodec;
   Beer.translator = { toBeer, fromBeer };
 
   Beer.route('translate', {
@@ -40,7 +18,7 @@
         <div>
           <section class="hero">
             <h1>${lng('Переводчик на <b>пивной</b> язык', 'Translator into the <b>beer</b> language')}</h1>
-            <p>${lng('Введи текст на русском или английском. Перевод появится рядом. Пивной текст можно расшифровать обратно.', 'Enter text in Russian or English to encode it, or switch direction to decode it.')}</p>
+            <p>${lng('Введи текст на русском или английском. Перевод появится рядом. Пивной текст можно расшифровать обратно.', 'Enter text in Russian or English to encode it, or switch direction to decode it.')} <a href="https://api.beerlanguage.ru/" target="_blank" rel="noopener">API</a></p>
           </section>
 
           <div class="tr-controls">
