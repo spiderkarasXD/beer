@@ -82,7 +82,20 @@
         translate();
       }
 
-      $('#trRoll', el).onclick = translate;
+      const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+      function reveal(button) {
+        if (!motion.matches || !output.animate) return;
+        const timing = {duration:360, easing:'ease-out'};
+        button.animate([{transform:'rotate(-180deg)'},{transform:'rotate(0)'}],timing);
+        output.animate([
+          {clipPath:'inset(0 100% 0 0)',opacity:.4},
+          {clipPath:'inset(0)',opacity:1}
+        ], timing);
+      }
+      $('#trRoll', el).onclick = () => {
+        translate();
+        reveal($('#trRoll svg', el));
+      };
       function translate() {
         $('#trRoll', el).hidden = !toBeerMode || !/[a-zа-яё]/i.test(input.value);
         const val = input.value;
@@ -111,6 +124,7 @@
         const out = output.textContent;
         input.value = out;
         setMode(!toBeerMode);
+        reveal($('#trSwap .ms', el));
       };
       detect.onclick = () => setMode(false);
       input.addEventListener('input', translate);

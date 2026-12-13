@@ -1,0 +1,44 @@
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes beer-enter {
+    from { opacity:0; transform:translateY(12px); }
+  }
+  @keyframes beer-pour {
+    from { opacity:.3; transform:translateY(6px); clip-path:inset(0 95% 0 0); }
+    to { opacity:1; transform:none; clip-path:inset(0); }
+  }
+  @keyframes beer-toast {
+    0% { transform:rotate(-18deg) translateY(8px); }
+    55% { transform:rotate(15deg) translateY(-4px); }
+    100% { transform:rotate(10deg); }
+  }
+  @keyframes beer-fizz {
+    0% { opacity:0; transform:translateY(30px) scale(.35); }
+    65% { opacity:1; transform:translateY(-4px) scale(1.12); }
+    100% { transform:none; }
+  }
+  @keyframes beer-send {
+    0% { transform:translateX(-4px); opacity:.5; }
+    50% { transform:translateX(4px); opacity:1; }
+    100% { transform:none; }
+  }
+  .view { animation:beer-enter .24s ease-out; }
+  .view :is(.tr-pane,.api-box,.sec-card,.game-card) {
+    animation:beer-enter .32s ease-out backwards;
+    animation-delay:60ms;
+  }
+  .view :is(.tr-pane.out,.api-samples,.sec-card:nth-child(even),.game-card:nth-child(even)) { animation-delay:120ms; }
+  .api-doc .hero > svg > g:first-child > g { transform-origin:140px 74px; animation:beer-toast .6s ease-out; }
+  .api-doc .hero > svg circle { transform-box:fill-box; transform-origin:center; animation:beer-fizz .48s ease-out .12s backwards; }
+  .api-doc .hero > svg circle:nth-child(even) { animation-delay:.26s; }
+  .api-doc:has(#apiRun[aria-busy=true]) .hero > svg circle { animation:beer-fizz .8s ease-out 3; }
+  #apiRun[aria-busy=true] svg { animation:beer-send .8s ease-out 3; }
+  #apiRun[aria-busy=true] { cursor:progress; }
+  #apiStatus:not(:empty) ~ button { animation:beer-enter .25s ease-out; }
+  .api-line:has(#apiStatus:not(:empty)) + #apiResult { animation:beer-pour .32s ease-out; }
+  .api-editor:has([data-lang=js][aria-pressed=true]) pre { animation:beer-enter .2s ease-out; }
+  .api-editor:has([data-lang=py][aria-pressed=true]) pre { animation:beer-send .2s ease-out; }
+  .api-ref details[open] p { animation:beer-enter .22s ease-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .view,.view .hero .bubbles span,.dest .ind { animation:none !important; }
+}

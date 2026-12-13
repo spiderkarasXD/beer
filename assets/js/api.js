@@ -18,7 +18,7 @@
         <div class="api-doc">
           <section class="hero">
             <h1>Beer Language <b>API</b></h1>
-            <p>${t('Переводи текст на пивной язык и обратно. Для запросов нужен только JSON, ключ не требуется.','Translate to Beer and back with JSON. No API key required.')}</p>
+            <p>${t('Переводи русский и английский текст на пивной язык и обратно. Запросы в JSON без ключа API.','Translate to Beer and back with JSON. No API key required.')}</p>
             <div class="api-base"><code>${base}</code>${copy('copyBase',t('Копировать адрес','Copy URL'))}</div>
             <svg viewBox="0 0 280 150" aria-hidden="true">
               <g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
@@ -59,6 +59,7 @@
                 <pre><code id="apiCode"></code></pre>
               </div>
               <p id="apiHint"></p>
+              <p id="apiNoise">${t('Вставка «папук» исчезнет при расшифровке. В этом примере получится «beer».','The decoder skips “папук”. This example returns “beer”.')}</p>
             </section>
           </div>
           <section class="api-box api-ref">
@@ -75,7 +76,8 @@
       view.append(root);
       const get = id => root.querySelector('#'+id);
       const input = get('apiText'), run = get('apiRun'), result = get('apiResult'), reverse = get('apiReverse');
-      const samples = {encode:'Beer!', decode:BeerCodec.toBeer('Beer!')};
+      const samples = {encode:'Beer', decode:BeerCodec.toBeer('B', () => 0) + BeerCodec.toBeer('eer', () => 0.5)};
+      const demo = samples.decode;
       let op = 'encode', lang = 'py', output = '', active;
       scope.add(() => active?.abort());
       function snippet() {
@@ -116,15 +118,22 @@ translate().catch(console.error);`;
           start = m.index + m[0].length;
         }
         el.append(code.slice(start));
-        get('apiHint').textContent = lang === 'py' ? t('Установи библиотеку командой python -m pip install requests','Install with python -m pip install requests') : t('Запусти в консоли браузера или в Node.js 18+.','Run in the browser console or Node.js 18+.');
+        get('apiHint').textContent = lang === 'py' ? t('Установка requests','Install requests') : t('Запусти в консоли браузера или в Node.js 18+.','Run in the browser console or Node.js 18+.');
+        if (lang === 'py') {
+          const install = document.createElement('code');
+          install.textContent = 'python -m pip install requests';
+          get('apiHint').append(install);
+        }
         root.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang === lang));
       }
       function update() {
         active?.abort();
+        run.removeAttribute("aria-busy");
         const limit = op === 'encode' ? 10000 : 300000;
+        get('apiNoise').hidden = op !== 'decode' || input.value !== demo;
         samples[op] = input.value;
         run.disabled = input.value.length > limit;
-        get('apiCount').textContent = input.value.length + ' / ' + limit;
+        get('apiCount').textContent = input.value.length.toLocaleString('ru-RU') + ' / ' + limit.toLocaleString('ru-RU');
         get('apiCount').classList.toggle('bad',run.disabled);
         get('apiPath').textContent = '/v1/' + op;
         result.textContent = t('Здесь появится JSON после отправки','Send a request to see JSON here');
@@ -153,6 +162,7 @@ translate().catch(console.error);`;
         const ctrl = active = new AbortController();
         const status = get('apiStatus');
         run.disabled = true;
+        run.setAttribute('aria-busy','true');
         result.textContent = t('Отправляем запрос…','Sending…');
         const started = performance.now();
         const timer = setTimeout(()=>ctrl.abort('timeout'),15000);
@@ -172,6 +182,7 @@ translate().catch(console.error);`;
           if (!ctrl.signal.aborted || ctrl.signal.reason === 'timeout') result.textContent = t('Нет ответа от API. Проверь соединение и повтори запрос.','No response. Check your connection and retry.');
         } finally {
           clearTimeout(timer);
+          if (active === ctrl) run.removeAttribute('aria-busy');
           if (active === ctrl && (!ctrl.signal.aborted || ctrl.signal.reason === 'timeout')) run.disabled = false;
         }
       };
