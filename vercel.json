@@ -4,6 +4,7 @@
   "installCommand": "",
   "outputDirectory": ".",
   "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "api.beerlanguage.ru" }], "destination": "/api/translate" },
     { "source": "/v1/:op(encode|decode)", "destination": "/api/translate?op=:op" },
     { "source": "/v1", "destination": "/api/translate" }
   ]
