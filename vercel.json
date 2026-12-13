@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/v1/:op(encode|decode)", "destination": "/api/translate?op=:op" },
+    { "source": "/v1", "destination": "/api/translate" }
+  ]
+}
