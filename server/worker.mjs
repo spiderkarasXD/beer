@@ -56,7 +56,7 @@ export default {
       return json({
         docs,
         name: 'Beer Language API v1',
-        base: 'https://api.beerlanguage.ru',
+        base: 'https://beer-iota.vercel.app',
         endpoints: {'POST /v1/encode': maxText, 'POST /v1/decode': maxCipher},
         units: 'maximum UTF-16 code units',
         contentType: 'application/json',

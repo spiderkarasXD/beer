@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
     options.body = req;
     options.duplex = 'half';
   }
-  const reply = await worker.fetch(new Request('https://api.beerlanguage.ru' + path, options));
+  const reply = await worker.fetch(new Request('https://beer-iota.vercel.app' + path, options));
   reply.headers.forEach((value,key) => res.setHeader(key,value));
   res.statusCode = reply.status;
   res.end(Buffer.from(await reply.arrayBuffer()));
