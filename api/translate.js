@@ -1,7 +1,8 @@
-import worker from '../server/worker.mjs';
+'use strict';
 
-export default async function handler(req, res) {
-  const op = req.query.op;
+module.exports = async function handler(req, res) {
+  const {default:worker} = await import('../server/worker.mjs');
+  const op = req.query?.op ?? new URL(req.url,'https://beer-iota.vercel.app').pathname.split('/')[2];
   const path = op === undefined ? '/v1' : '/v1/' + encodeURIComponent(op);
   const headers = new Headers();
   for (const name of ['accept','content-type']) {
