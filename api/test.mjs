@@ -22,3 +22,37 @@ const url = 'https://api.beerlanguage.ru/';
 const docs = await worker.fetch(new Request(url, {headers:{Accept:'text/html'}}));
 assert.equal(docs.headers.get('Location'),'https://beerlanguage.ru/#/api');
 assert.equal((await (await worker.fetch(new Request(url))).json()).docs,docs.headers.get('Location'));
+const cors = await worker.fetch(new Request(url+'v1/encode', {method:'OPTIONS'}));
+assert.equal(cors.status,204);
+assert.equal(cors.headers.get('Access-Control-Max-Age'),'7200');
+class TestSocket extends EventTarget {
+  accept() {}
+  readyState = 1;
+  sent = [];
+  send(data) { this.sent.push(JSON.parse(data)); }
+  close() { this.readyState = 3; }
+}
+async function socketPost(op, data) {
+  const server = new TestSocket();
+  globalThis.WebSocketPair = class { 0 = {}; 1 = server; };
+  const Original = globalThis.Response;
+  try {
+    globalThis.Response = class extends Original {
+      constructor(body,init) { super(body,init?.status === 101 ? {} : init); }
+    };
+    await worker.fetch(new Request(url+'v1/'+op,{headers:{Upgrade:'websocket'}}));
+  } finally {
+    globalThis.Response = Original;
+    delete globalThis.WebSocketPair;
+  }
+  server.dispatchEvent(new MessageEvent('message',{data}));
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(server.sent.length,1);
+  assert.equal(server.readyState,3);
+  return server.sent[0];
+}
+const ws = await socketPost('encode',JSON.stringify({text:sample}));
+assert.equal(ws.status,200);
+assert.deepEqual(await socketPost('decode',JSON.stringify(ws.body)),{status:200,body:{text:sample.toLowerCase()}});
+assert.equal((await socketPost('decode','{')).status,400);
+assert.equal((await socketPost('encode',JSON.stringify({text:'a'.repeat(10001)}))).status,413);

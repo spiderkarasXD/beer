@@ -10,6 +10,67 @@
 };
   const icon = name => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
   const copy = (id, label) => `<button class="icon-btn" id="${id}" title="${label}" aria-label="${label}">${icon('content_copy')}</button>`;
+  function socketRequest(url, body, signal) {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(url.replace(/^https:/, 'wss:'));
+      const abort = () => { ws.close(); reject(signal.reason); };
+      signal.addEventListener('abort', abort, {once:true});
+      ws.onopen = () => ws.send(body);
+      ws.onmessage = event => {
+        try {
+          const {status, body:data} = JSON.parse(event.data);
+          if (!Number.isInteger(status) || !data) throw Error('Invalid API response');
+          resolve({status, data, transport:'WebSocket'});
+        } catch (error) { reject(error); }
+        ws.close();
+      };
+      ws.onclose = () => {
+        signal.removeEventListener('abort', abort);
+        reject(Error('Socket closed before reply'));
+      };
+    });
+  }
+
+  // Both operations are side-effect free. Include body consumption in the deadline.
+  let retryPostAt = 0;
+  async function request(url, text, signal, report) {
+    const body = JSON.stringify({text});
+    const post = async (ms) => {
+      const ctrl = new AbortController();
+      const cancel = () => ctrl.abort();
+      signal.addEventListener('abort', cancel, {once:true});
+      const timer = setTimeout(cancel, ms);
+      try {
+        const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body, signal:ctrl.signal});
+        const data = await res.json();
+        retryPostAt = 0;
+        return {status:res.status, data, transport:'POST'};
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
+      }
+    };
+    if (performance.now() < retryPostAt) {
+      report('WebSocket');
+      try { return await socketRequest(url, body, signal); }
+      catch (error) {
+        if (signal.aborted) throw error;
+        report('POST');
+        return post(10000);
+      }
+    }
+    report('POST');
+    try { return await post(body.length > 32768 ? 4500 : 1600); }
+    catch (error) {
+      if (signal.aborted) throw error;
+      report('WebSocket');
+      const reply = await socketRequest(url, body, signal);
+      retryPostAt = performance.now() + 60000;
+      return reply;
+    }
+  }
+
+
   Beer.route('api', {
     title: lng('Документация API','API documentation'), nav:'api',
     mount(view, scope) {
@@ -59,6 +120,7 @@
                 <pre><code id="apiCode"></code></pre>
               </div>
               <p id="apiHint"></p>
+              <p>${t('Если POST зависнет, форма повторит запрос через WebSocket. Через минуту она снова попробует POST.', 'If POST stalls, this form retries over WebSocket and tries POST again after a minute.')}</p>
               <p id="apiNoise">${t('Вставка «папук» исчезнет при расшифровке. В этом примере получится «beer».','The decoder skips “папук”. This example returns “beer”.')}</p>
             </section>
           </div>
@@ -93,14 +155,37 @@ response = requests.post(
 response.raise_for_status()
 print(response.json()["text"])` : `async function translate() {
   const url = "${url}";
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ text: ${value} })
-  });
-  const data = await response.json();
+  const body = JSON.stringify({ text: ${value} });
+  let response, data;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      signal: AbortSignal.timeout(
+        typeof window === "undefined" ? 15000 : 2500
+      )
+    });
+    data = await response.json();
+  } catch (error) {
+    if (typeof WebSocket === "undefined") throw error;
+    const ws = new WebSocket(url.replace("https:", "wss:"));
+    data = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => ws.close(), 10000);
+      ws.onopen = () => ws.send(body);
+      ws.onmessage = e => {
+        try { resolve(JSON.parse(e.data).body); }
+        catch (err) { reject(err); }
+        ws.close();
+      };
+      ws.onclose = () => {
+        clearTimeout(timer);
+        reject(Error("Connection closed"));
+      };
+    });
+    if (data.error) throw Error(data.error);
+    return console.log(data.text);
+  }
   if (!response.ok) throw Error(data.error);
   console.log(data.text);
 }
@@ -167,19 +252,23 @@ translate().catch(console.error);`;
         const started = performance.now();
         const timer = setTimeout(()=>ctrl.abort('timeout'),15000);
         try {
-          const res = await fetch(base + op, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:input.value}),signal:ctrl.signal});
-          const data = await res.json();
+          const {status:code,data,transport} = await request(base + op, input.value, ctrl.signal, method => {
+            status.classList.remove('bad');
+            status.textContent = method + '…';
+          });
           if (ctrl.signal.aborted) return;
-          status.textContent = res.status + ' · ' + Math.round(performance.now()-started) + t(' мс',' ms');
-          status.classList.toggle('bad',!res.ok);
+          status.textContent = transport + ' · ' + code + ' · ' + Math.round(performance.now()-started) + t(' мс',' ms');
+          status.classList.toggle('bad',code !== 200);
           result.textContent = JSON.stringify(data,null,2);
-          if (res.ok && typeof data.text === 'string') {
+          if (code === 200 && typeof data.text === 'string') {
             output = data.text;
             reverse.textContent = op === 'encode' ? t('Расшифровать ответ','Decode response') : t('Зашифровать ответ','Encode response');
             reverse.hidden = get('copyResult').disabled = false;
           }
         } catch {
-          if (!ctrl.signal.aborted || ctrl.signal.reason === 'timeout') result.textContent = t('Нет ответа от API. Проверь соединение и повтори запрос.','No response. Check your connection and retry.');
+          if (active !== ctrl || (ctrl.signal.aborted && ctrl.signal.reason !== 'timeout')) return;
+          status.textContent = '';
+          result.textContent = t('Нет ответа от API. Проверь соединение и повтори запрос.','No response. Check your connection and retry.');
         } finally {
           clearTimeout(timer);
           if (active === ctrl) run.removeAttribute('aria-busy');
